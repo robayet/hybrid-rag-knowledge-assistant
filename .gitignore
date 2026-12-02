@@ -1,0 +1,92 @@
+# Environment variables
+.env
+
+# Output files
+output/
+*.pdf
+*_summary.txt
+
+# Logs
+*.log
+confluence_summarizer.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Chrome / Edge drivers & binaries
+chromedriver
+chromedriver.exe
+msedgedriver
+msedgedriver.exe
+edgedriver*.zip
+Driver_Notes/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Local vector database & ingested data
+db/
+input/
+input_files/
+temp_download/
+
+# Security, coverage & tool reports
+bandit-report.json
+safety-report.json
+coverage.xml
+htmlcov/
+.coverage
+.pytest_cache/
+.mypy_cache/
+
+# Markdown files (except README.md and sample docs)
+*.md
+!README.md
+!sample_docs/*.md
+
+# URLs file
+urls.txt

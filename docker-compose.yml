@@ -1,0 +1,42 @@
+services:
+  app:
+    build: .
+    container_name: hybrid-rag-qa-app
+    ports:
+      - "${PORT:-5000}:5000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=5000
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+      - OLLAMA_HOST=${OLLAMA_BASE_URL:-http://ollama:11434}
+      - AUTO_SEED_SAMPLE_DOC=${AUTO_SEED_SAMPLE_DOC:-true}
+      - FILE_QA_LLM_PROVIDER=${FILE_QA_LLM_PROVIDER:-ollama}
+      - FILE_QA_MODEL_OLLAMA=${FILE_QA_MODEL_OLLAMA:-deepseek-r1:latest}
+      - RAG_LLM_PROVIDER=${RAG_LLM_PROVIDER:-ollama}
+      - RAG_GENERATION_MODEL_OLLAMA=${RAG_GENERATION_MODEL_OLLAMA:-deepseek-r1:latest}
+      - EMBEDDING_MODEL_PROVIDER=${EMBEDDING_MODEL_PROVIDER:-ollama}
+      - EMBEDDING_MODEL_OLLAMA=${EMBEDDING_MODEL_OLLAMA:-all-minilm}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY:-}
+      - PERSIST_DIRECTORY=/app/db
+      - INPUT_FOLDER=/app/input_files
+      - FILE_QA_INPUT_FOLDER=/app/input_files
+      - COLLECTION_NAME=${COLLECTION_NAME:-document_collection}
+    volumes:
+      - ./db:/app/db
+      - ./input_files:/app/input_files
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: hybrid-rag-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_data:

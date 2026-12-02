@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enterprise-hybrid-rag-qa"
+version = "1.0.0"
+description = "Production-ready Hybrid RAG, Document Summarization, and Multi-Turn Q&A platform powered by ChromaDB, Ollama, and Google Gemini"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Robayet" }
+]
+keywords = ["rag", "llm", "chromadb", "ollama", "gemini", "langchain", "confluence", "jira"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[tool.setuptools]
+py-modules = [
+    "confluence_downloader",
+    "document_ingestion",
+    "document_ingestion_enhanced",
+    "download_confluence",
+    "email_sender",
+    "email_sender_oauth",
+    "file_qa",
+    "jira_client",
+    "main",
+    "pdf_processor",
+    "process_local_files",
+    "qa_web",
+    "rag_system",
+    "setup_edge_driver",
+    "summarizer",
+    "utils",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"
+
+[tool.black]
+line-length = 88
+target-version = ["py39", "py310", "py311"]
+
+[tool.isort]
+profile = "black"
+line_length = 88

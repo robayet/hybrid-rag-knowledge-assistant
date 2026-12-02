@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid RAG & Document Q&A Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 28px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 6px;
+        }
+
+        .header p {
+            font-size: 1.02em;
+            opacity: 0.92;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 28px;
+            padding: 28px;
+            min-height: 620px;
+        }
+
+        .left-panel, .right-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .mode-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #f1f3f9;
+            padding: 5px;
+            border-radius: 8px;
+        }
+
+        .mode-btn {
+            border: none;
+            padding: 9px 10px;
+            border-radius: 6px;
+            background: transparent;
+            color: #555;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9em;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.35);
+        }
+
+        .file-list {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            max-height: 230px;
+            overflow-y: auto;
+            background: #fafafa;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.15s;
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-item:hover {
+            background: #f0f3ff;
+        }
+
+        .file-item label {
+            margin: 0;
+            flex: 1;
+            cursor: pointer;
+            word-break: break-word;
+            font-weight: 400;
+            color: #333;
+            font-size: 0.92em;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 0.82em;
+            white-space: nowrap;
+        }
+
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.92em;
+            font-weight: 500;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .button:hover {
+            background: #5a6fd6;
+        }
+
+        .button:active {
+            transform: scale(0.98);
+        }
+
+        .button-secondary {
+            background: #6c757d;
+        }
+
+        .button-secondary:hover {
+            background: #5a6268;
+        }
+
+        .button-success {
+            background: #28a745;
+        }
+
+        .button-success:hover {
+            background: #218838;
+        }
+
+        .button-indigo {
+            background: #4c51bf;
+        }
+
+        .button-indigo:hover {
+            background: #434190;
+        }
+
+        .button-danger {
+            background: #dc3545;
+        }
+
+        .button-danger:hover {
+            background: #c82333;
+        }
+
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        select, input[type="text"], textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .status {
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            margin-top: 8px;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .conversation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #eef2ff;
+            color: #4c51bf;
+            border: 1px solid #c3dafe;
+            border-radius: 12px;
+            padding: 3px 10px;
+            font-size: 0.82em;
+            font-weight: 500;
+            margin-left: 8px;
+        }
+
+        .conversation {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 16px;
+            height: 450px;
+            overflow-y: auto;
+            background: #f9f9fb;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 8px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .message.user {
+            background: #667eea;
+            color: white;
+            align-self: flex-end;
+            max-width: 85%;
+        }
+
+        .message.ai {
+            background: white;
+            color: #222;
+            border: 1px solid #e2e8f0;
+            align-self: flex-start;
+            max-width: 92%;
+        }
+
+        .message.info {
+            background: #e7f3ff;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            align-self: stretch;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            align-self: stretch;
+        }
+
+        .sources-bar {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #edf2f7;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 0.82em;
+        }
+
+        .source-chip {
+            background: #edf2f7;
+            color: #2d3748;
+            border-radius: 10px;
+            padding: 2px 8px;
+        }
+
+        .loading {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 4px;
+            color: #555;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Hybrid RAG & Document Q&A Chat</h1>
+            <p>Multi-turn AI assistant supporting ChromaDB vector search and direct document analysis</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Left Panel -->
+            <div class="left-panel">
+                <div class="section-title">
+                    <span>📁 Knowledge Base</span>
+                    <span id="healthBadge" class="badge">Checking...</span>
+                </div>
+
+                <div class="input-group">
+                    <label>Query Mode:</label>
+                    <div class="mode-toggle">
+                        <button id="modeRagBtn" class="mode-btn active" onclick="setMode('rag')">🧠 RAG Vector DB</button>
+                        <button id="modeFileBtn" class="mode-btn" onclick="setMode('file')">📄 Direct Files</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Available Files:</label>
+                    <div class="file-list" id="fileList">
+                        <div style="padding: 20px; text-align: center; color: #666;">Loading files...</div>
+                    </div>
+                </div>
+
+                <div class="input-group button-row">
+                    <button class="button" onclick="refreshFiles()">🔄 Refresh</button>
+                    <button class="button button-secondary" onclick="document.getElementById('fileInput').click()">📤 Upload</button>
+                    <button class="button button-success" onclick="showConfluenceDialog()">📥 Confluence</button>
+                </div>
+
+                <input type="file" id="fileInput" multiple accept=".pdf,.png,.jpg,.jpeg,.bmp,.tiff,.txt,.md" style="display: none;" onchange="uploadFiles(this.files)">
+
+                <div class="input-group">
+                    <label for="modelSelect">🤖 AI Model <span id="providerTag" style="color: #667eea; font-weight: 600;"></span>:</label>
+                    <select id="modelSelect">
+                        <option value="">Default (.env configuration)</option>
+                    </select>
+                </div>
+
+                <div class="input-group button-row">
+                    <button class="button button-indigo" style="flex: 1;" onclick="ingestToVectorDb()">⚡ Index to Vector DB</button>
+                    <button class="button button-success" style="flex: 1;" onclick="processSelectedFiles()">⚙️ Load Selected Files</button>
+                </div>
+
+                <div id="status" class="status" style="display: none;"></div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="right-panel">
+                <div class="section-title">
+                    <span>💬 Multi-Turn Q&A Chat</span>
+                    <span id="modeBadge" class="badge">Mode: RAG Vector DB</span>
+                </div>
+
+                <div class="input-group">
+                    <div class="conversation-header">
+                        <div>
+                            <label style="display: inline; margin: 0;">Conversation:</label>
+                            <span id="memoryBadge" class="badge">Memory: 0 turns</span>
+                        </div>
+                        <button class="button button-danger" onclick="clearConversation()">Clear Memory</button>
+                    </div>
+                    <div class="conversation" id="conversation">
+                        <div class="message info">
+                            Welcome! Use <strong>RAG Vector DB</strong> to query indexed documents in ChromaDB (click "Index to Vector DB" first), or switch to <strong>Direct Files</strong> and click "Load Selected Files". Follow-up questions automatically remember prior turns.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="questionInput">Ask a question (supports follow-ups):</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="questionInput" placeholder="Type your question here..." onkeydown="if(event.key==='Enter') askQuestion()">
+                        <button class="button" onclick="askQuestion()">Ask</button>
+                    </div>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <span id="loadingText">Processing...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confluence Download Dialog -->
+    <div id="confluenceDialog" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px; border-radius: 10px; width: 500px; max-width: 90%;">
+            <h3 style="margin-bottom: 15px;">📥 Download Confluence Pages</h3>
+            <div class="input-group">
+                <label>Enter Confluence URLs (one per line):</label>
+                <textarea id="confluenceUrls" placeholder="https://your-confluence.com/pages/viewpage.action?pageId=123&#10;https://your-confluence.com/pages/viewpage.action?pageId=456"></textarea>
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button class="button button-secondary" onclick="hideConfluenceDialog()">Cancel</button>
+                <button class="button" onclick="downloadConfluence()">Download</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFiles = [];
+        let conversationHistory = [];
+        let activeMode = 'rag';
+        let configState = {
+            provider: 'ollama',
+            default_model: 'deepseek-r1:latest',
+            rag_provider: 'ollama',
+            rag_model: 'deepseek-r1:latest',
+            max_history_turns: 10
+        };
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            await Promise.all([loadConfig(), checkHealth()]);
+            await refreshFiles();
+            await loadConversation();
+        });
+
+        function setMode(mode) {
+            activeMode = mode;
+            document.getElementById('modeRagBtn').classList.toggle('active', mode === 'rag');
+            document.getElementById('modeFileBtn').classList.toggle('active', mode === 'file');
+            document.getElementById('modeBadge').textContent =
+                mode === 'rag' ? 'Mode: RAG Vector DB' : 'Mode: Direct Files';
+            populateModelsForMode();
+        }
+
+        function populateModelsForMode() {
+            const provider = activeMode === 'rag' ? configState.rag_provider : configState.provider;
+            const defaultModel = activeMode === 'rag' ? configState.rag_model : configState.default_model;
+            document.getElementById('providerTag').textContent = `(${provider.toUpperCase()})`;
+
+            const modelSelect = document.getElementById('modelSelect');
+            modelSelect.innerHTML = '';
+
+            const presets = provider === 'gemini'
+                ? [defaultModel, 'gemini-1.5-flash', 'gemini-1.5-pro']
+                : [defaultModel, 'deepseek-r1:latest', 'llama2:latest', 'codellama:latest'];
+
+            [...new Set(presets.filter(Boolean))].forEach((model, idx) => {
+                const opt = document.createElement('option');
+                opt.value = model;
+                opt.textContent = idx === 0 ? `${model} (Default)` : model;
+                modelSelect.appendChild(opt);
+            });
+        }
+
+        async function checkHealth() {
+            try {
+                const res = await fetch('/health');
+                const data = await res.json();
+                const badge = document.getElementById('healthBadge');
+                badge.textContent = data.vector_db_ready ? 'Vector DB Ready' : 'Online';
+            } catch {
+                document.getElementById('healthBadge').textContent = 'Offline';
+            }
+        }
+
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                if (!data.success) return;
+
+                configState = {
+                    provider: data.provider || 'ollama',
+                    default_model: data.default_model || 'deepseek-r1:latest',
+                    rag_provider: data.rag_provider || data.provider || 'ollama',
+                    rag_model: data.rag_model || data.default_model || 'deepseek-r1:latest',
+                    max_history_turns: data.max_history_turns || 10
+                };
+                if (Array.isArray(data.selected_files) && data.selected_files.length > 0) {
+                    selectedFiles = [...data.selected_files];
+                }
+                populateModelsForMode();
+            } catch (error) {
+                console.error('Failed to load config:', error);
+            }
+        }
+
+        async function refreshFiles() {
+            showLoading('Loading files...');
+            try {
+                const response = await fetch('/api/files');
+                const data = await response.json();
+
+                if (data.success) {
+                    displayFiles(data.files);
+                    showStatus(`Loaded ${data.files.length} file(s)`, 'success');
+                } else {
+                    showStatus('Failed to load files: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('Error loading files: ' + error.message, 'error');
+            }
+            hideLoading();
+        }
+
+        function displayFiles(files) {
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+
+            if (files.length === 0) {
+                fileList.innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">No files found. Upload documents to get started.</div>';
+                return;
+            }
+
+            files.forEach((file, index) => {
+                const key = file.rel_path || file.name;
+                const checkboxId = `file_item_${index}`;
+
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = checkboxId;
+                checkbox.checked = selectedFiles.includes(key);
+                checkbox.addEventListener('change', () => toggleFileSelection(key, checkbox.checked));
+
+                const label = document.createElement('label');
+                label.htmlFor = checkboxId;
+                label.textContent = key;
+
+                const sizeEl = document.createElement('span');
+                sizeEl.className = 'file-size';
+                sizeEl.textContent = file.size_formatted;
+
+                fileItem.appendChild(checkbox);
+                fileItem.appendChild(label);
+                fileItem.appendChild(sizeEl);
+                fileList.appendChild(fileItem);
+            });
+        }
+
+        function toggleFileSelection(fileKey, selected) {
+            if (selected) {
+                if (!selectedFiles.includes(fileKey)) {
+                    selectedFiles.push(fileKey);
+                }
+            } else {
+                selectedFiles = selectedFiles.filter(f => f !== fileKey);
+            }
+        }
+
+        async function uploadFiles(files) {
+            if (files.length === 0) return;
+
+            const formData = new FormData();
+            for (let file of files) {
+                formData.append('files', file);
+            }
+
+            showLoading('Uploading files...');
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus(data.message, 'success');
+                    await refreshFiles();
+                } else {
+                    showStatus('Upload failed: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('Upload error: ' + error.message, 'error');
+            }
+            hideLoading();
+        }
+
+        function showConfluenceDialog() {
+            document.getElementById('confluenceDialog').style.display = 'block';
+        }
+
+        function hideConfluenceDialog() {
+            document.getElementById('confluenceDialog').style.display = 'none';
+        }
+
+        async function downloadConfluence() {
+            const urlsText = document.getElementById('confluenceUrls').value.trim();
+            if (!urlsText) {
+                showStatus('Please enter at least one URL', 'error');
+                return;
+            }
+
+            const urls = urlsText.split('\n').map(u => u.trim()).filter(url => url && !url.startsWith('#'));
+            if (urls.length === 0) {
+                showStatus('No valid URLs found', 'error');
+                return;
+            }
+
+            hideConfluenceDialog();
+            showLoading('Starting Confluence download...');
+
+            try {
+                const response = await fetch('/api/download-confluence', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ urls: urls })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus(data.message, 'success');
+                    setTimeout(refreshFiles, 3000);
+                } else {
+                    showStatus('Download failed: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('Download error: ' + error.message, 'error');
+            }
+            hideLoading();
+        }
+
+        async function ingestToVectorDb() {
+            showLoading('Indexing documents into ChromaDB...');
+            try {
+                const response = await fetch('/api/ingest', { method: 'POST' });
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus(data.message, 'success');
+                    addMessage('System', data.message, 'info');
+                    setMode('rag');
+                    await checkHealth();
+                } else {
+                    showStatus('Indexing failed: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('Indexing error: ' + error.message, 'error');
+            }
+            hideLoading();
+        }
+
+        async function processSelectedFiles() {
+            if (selectedFiles.length === 0) {
+                showStatus('Please select at least one file', 'error');
+                return;
+            }
+
+            showLoading('Processing selected files...');
+            try {
+                const response = await fetch('/api/process-files', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ files: selectedFiles })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus(data.message, 'success');
+                    setMode('file');
+                    addMessage('System', `Loaded ${data.file_count} file(s) into Direct File Context. Ready to chat!`, 'info');
+                } else {
+                    showStatus('Processing failed: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('Processing error: ' + error.message, 'error');
+            }
+            hideLoading();
+        }
+
+        async function askQuestion() {
+            const inputEl = document.getElementById('questionInput');
+            const question = inputEl.value.trim();
+            if (!question) {
+                showStatus('Please enter a question', 'error');
+                return;
+            }
+
+            const model = document.getElementById('modelSelect').value;
+            const provider = activeMode === 'rag' ? configState.rag_provider : configState.provider;
+
+            addMessage('You', question, 'user');
+            inputEl.value = '';
+
+            showLoading(activeMode === 'rag' ? 'Searching vector DB & generating answer...' : 'Thinking...');
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: question,
+                        mode: activeMode,
+                        model: model,
+                        provider: provider
+                    })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    addMessage('AI', data.answer, 'ai', data.sources || []);
+                    conversationHistory = data.conversation || [];
+                    updateMemoryBadge(data.turns_in_memory ?? conversationHistory.length);
+                } else {
+                    addMessage('Error', data.error, 'error');
+                }
+            } catch (error) {
+                addMessage('Error', 'Failed to get answer: ' + error.message, 'error');
+            }
+            hideLoading();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatMessageHtml(message) {
+            const safe = escapeHtml(message);
+            return safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        }
+
+        function addMessage(sender, message, type, sources = []) {
+            const conversation = document.getElementById('conversation');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const senderEl = document.createElement('strong');
+            senderEl.textContent = `${sender}: `;
+            messageDiv.appendChild(senderEl);
+
+            const bodySpan = document.createElement('span');
+            if (type === 'ai') {
+                bodySpan.innerHTML = formatMessageHtml(message);
+            } else {
+                bodySpan.textContent = message;
+            }
+            messageDiv.appendChild(bodySpan);
+
+            if (Array.isArray(sources) && sources.length > 0) {
+                const sourcesBar = document.createElement('div');
+                sourcesBar.className = 'sources-bar';
+                sources.forEach(s => {
+                    const chip = document.createElement('span');
+                    chip.className = 'source-chip';
+                    chip.textContent = `📎 ${s.source} (${s.similarity})`;
+                    sourcesBar.appendChild(chip);
+                });
+                messageDiv.appendChild(sourcesBar);
+            }
+
+            conversation.appendChild(messageDiv);
+            conversation.scrollTop = conversation.scrollHeight;
+        }
+
+        function updateMemoryBadge(turns) {
+            const badge = document.getElementById('memoryBadge');
+            badge.textContent = `Memory: ${turns} turn${turns === 1 ? '' : 's'} (max ${configState.max_history_turns})`;
+        }
+
+        async function loadConversation() {
+            try {
+                const response = await fetch('/api/conversation');
+                const data = await response.json();
+
+                if (data.success && Array.isArray(data.conversation)) {
+                    conversationHistory = data.conversation;
+                    updateMemoryBadge(data.turns_in_memory ?? conversationHistory.length);
+
+                    if (conversationHistory.length > 0) {
+                        const conversation = document.getElementById('conversation');
+                        conversation.innerHTML = '';
+                        conversationHistory.forEach(turn => {
+                            addMessage('You', turn.question, 'user');
+                            addMessage('AI', turn.answer, 'ai', turn.sources || []);
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load conversation:', error);
+            }
+        }
+
+        async function clearConversation() {
+            try {
+                const response = await fetch('/api/clear-conversation', { method: 'POST' });
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('conversation').innerHTML =
+                        '<div class="message info">Conversation memory cleared. Start a fresh chat!</div>';
+                    conversationHistory = [];
+                    updateMemoryBadge(0);
+                }
+            } catch (error) {
+                showStatus('Failed to clear conversation: ' + error.message, 'error');
+            }
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 5000);
+        }
+
+        function showLoading(text) {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loading').style.display = 'flex';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
