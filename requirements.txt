@@ -12,12 +12,12 @@ html2text==2020.1.16
 O365==2.0.26
 Pillow==10.1.0
 pytesseract==0.3.10
-httpx==0.24.1
+httpx==0.25.2
 langchain==0.1.0
 langchain-community==0.0.13
 chromadb==0.4.22
 tiktoken==0.5.2
-numpy>=1.24.0
+numpy>=1.24.0,<2.0
 google-generativeai==0.3.2
 flask==3.0.3
 gunicorn==22.0.0
